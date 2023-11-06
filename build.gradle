@@ -1,0 +1,67 @@
+// 放在第一行
+buildscript {
+    repositories {
+        maven { url 'http://repo.crec.cn/repository/maven-public' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/apache-snapshots' }
+    }
+}
+
+
+
+plugins {
+    id "org.jetbrains.kotlin.jvm" apply false // https://youtrack.jetbrains.com/issue/KT-30276
+    id "io.spring.nohttp" version "0.0.6.RELEASE"
+}
+
+allprojects {
+    group "org.springframework.boot"
+
+    repositories {
+        maven { url 'http://repo.crec.cn/repository/maven-public' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/apache-snapshots' }
+    }
+
+    configurations.all {
+        resolutionStrategy.cacheChangingModulesFor 60, "minutes"
+    }
+}
+
+description = "Spring Boot Build"
+
+defaultTasks 'build'
+
+nohttp {
+    allowlistFile = project.file("src/nohttp/allowlist.lines")
+    source.exclude "**/bin/**"
+    source.exclude "**/build/**"
+    source.exclude "**/out/**"
+    source.exclude "**/target/**"
+}
+
+task build {
+    dependsOn checkstyleNohttp
+}
+
+allprojects {
+    group "org.springframework.boot"
+
+    repositories {
+        //mavenCentral()
+        if (!version.endsWith('RELEASE')) {
+            maven { url "https://repo.spring.io/milestone" }
+        }
+        if (version.endsWith('BUILD-SNAPSHOT')) {
+            maven { url "https://repo.spring.io/snapshot" }
+        }
+    }
+
+    configurations.all {
+        resolutionStrategy.cacheChangingModulesFor 0, "minutes"
+    }
+}
