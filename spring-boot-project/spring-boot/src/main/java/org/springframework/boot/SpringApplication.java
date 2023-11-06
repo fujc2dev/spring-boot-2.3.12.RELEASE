@@ -334,25 +334,33 @@ public class SpringApplication {
 			// 前面new SpringApplication时构建了很多对象，但是只是保存在SpringApplication中，这里处理
 			// 前文的一些环境变量
 			// 事件监听器等等
-			//
 			prepareContext(context, environment, listeners, applicationArguments, printedBanner);
+			// 启动Spring容器，会解析配置类。扫描、启动WebServer
+			// 这个就是Spring框架的	refresh()方法，解析注解等等很多处理
+			// onRefresh里面的模板方法执行创建WebServer
 			refreshContext(context);
+			// 空方法，留给开发者自己扩展
 			afterRefresh(context, applicationArguments);
 			stopWatch.stop();
 			if (this.logStartupInfo) {
 				new StartupInfoLogger(this.mainApplicationClass).logStarted(getApplicationLog(), stopWatch);
 			}
-			//
+			// 发布启动完成ApplicationStartedEvent事件
 			listeners.started(context);
+			// 从Spring容器中获取ApplicationRunner和CommandlineRunner，并执行run方法
+			// 这个ApplicationRunner经常被使用，容器启动完成之后去做一下事情
 			callRunners(context, applicationArguments);
 		} catch (Throwable ex) {
+			// 如果启动过程中有异常，就会发布ApplicationFailedEvent
 			handleRunFailure(context, ex, listeners);
 			throw new IllegalStateException(ex);
 		}
 
 		try {
+			// 发布ApplicationReadyEvent，表示容器已经准备好了
 			listeners.running(context);
 		} catch (Throwable ex) {
+			// 如果启动过程中有异常，就会发布ApplicationFailedEvent
 			handleRunFailure(context, ex, null);
 			throw new IllegalStateException(ex);
 		}

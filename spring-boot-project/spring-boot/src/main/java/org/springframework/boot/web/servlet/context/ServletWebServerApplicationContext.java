@@ -23,16 +23,13 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-
 import javax.servlet.Filter;
 import javax.servlet.Servlet;
 import javax.servlet.ServletConfig;
 import javax.servlet.ServletContext;
 import javax.servlet.ServletException;
-
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.beans.factory.config.Scope;
@@ -60,37 +57,23 @@ import org.springframework.web.context.support.ServletContextScope;
 import org.springframework.web.context.support.WebApplicationContextUtils;
 
 /**
- * A {@link WebApplicationContext} that can be used to bootstrap itself from a contained
- * {@link ServletWebServerFactory} bean.
+ * A {@link WebApplicationContext} that can be used to bootstrap itself from a contained {@link ServletWebServerFactory} bean.
  * <p>
- * This context will create, initialize and run an {@link WebServer} by searching for a
- * single {@link ServletWebServerFactory} bean within the {@link ApplicationContext}
- * itself. The {@link ServletWebServerFactory} is free to use standard Spring concepts
- * (such as dependency injection, lifecycle callbacks and property placeholder variables).
+ * This context will create, initialize and run an {@link WebServer} by searching for a single {@link ServletWebServerFactory} bean within the {@link ApplicationContext} itself. The {@link ServletWebServerFactory} is free to use standard Spring concepts (such as dependency injection, lifecycle callbacks and property placeholder variables).
  * <p>
- * In addition, any {@link Servlet} or {@link Filter} beans defined in the context will be
- * automatically registered with the web server. In the case of a single Servlet bean, the
- * '/' mapping will be used. If multiple Servlet beans are found then the lowercase bean
- * name will be used as a mapping prefix. Any Servlet named 'dispatcherServlet' will
- * always be mapped to '/'. Filter beans will be mapped to all URLs ('/*').
+ * In addition, any {@link Servlet} or {@link Filter} beans defined in the context will be automatically registered with the web server. In the case of a single Servlet bean, the '/' mapping will be used. If multiple Servlet beans are found then the lowercase bean name will be used as a mapping prefix. Any Servlet named 'dispatcherServlet' will always be mapped to '/'. Filter beans will be mapped to all URLs ('/*').
  * <p>
- * For more advanced configuration, the context can instead define beans that implement
- * the {@link ServletContextInitializer} interface (most often
- * {@link ServletRegistrationBean}s and/or {@link FilterRegistrationBean}s). To prevent
- * double registration, the use of {@link ServletContextInitializer} beans will disable
- * automatic Servlet and Filter bean registration.
+ * For more advanced configuration, the context can instead define beans that implement the {@link ServletContextInitializer} interface (most often {@link ServletRegistrationBean}s and/or {@link FilterRegistrationBean}s). To prevent double registration, the use of {@link ServletContextInitializer} beans will disable automatic Servlet and Filter bean registration.
  * <p>
- * Although this context can be used directly, most developers should consider using the
- * {@link AnnotationConfigServletWebServerApplicationContext} or
- * {@link XmlServletWebServerApplicationContext} variants.
+ * Although this context can be used directly, most developers should consider using the {@link AnnotationConfigServletWebServerApplicationContext} or {@link XmlServletWebServerApplicationContext} variants.
  *
  * @author Phillip Webb
  * @author Dave Syer
  * @author Scott Frederick
- * @since 2.0.0
  * @see AnnotationConfigServletWebServerApplicationContext
  * @see XmlServletWebServerApplicationContext
  * @see ServletWebServerFactory
+ * @since 2.0.0
  */
 public class ServletWebServerApplicationContext extends GenericWebApplicationContext
 		implements ConfigurableWebServerApplicationContext {
@@ -98,10 +81,7 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	private static final Log logger = LogFactory.getLog(ServletWebServerApplicationContext.class);
 
 	/**
-	 * Constant value for the DispatcherServlet bean name. A Servlet bean with this name
-	 * is deemed to be the "main" servlet and is automatically given a mapping of "/" by
-	 * default. To change the default behavior you can use a
-	 * {@link ServletRegistrationBean} or a different bean name.
+	 * Constant value for the DispatcherServlet bean name. A Servlet bean with this name is deemed to be the "main" servlet and is automatically given a mapping of "/" by default. To change the default behavior you can use a {@link ServletRegistrationBean} or a different bean name.
 	 */
 	public static final String DISPATCHER_SERVLET_NAME = "dispatcherServlet";
 
@@ -118,8 +98,8 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Create a new {@link ServletWebServerApplicationContext} with the given
-	 * {@code DefaultListableBeanFactory}.
+	 * Create a new {@link ServletWebServerApplicationContext} with the given {@code DefaultListableBeanFactory}.
+	 *
 	 * @param beanFactory the DefaultListableBeanFactory instance to use for this context
 	 */
 	public ServletWebServerApplicationContext(DefaultListableBeanFactory beanFactory) {
@@ -128,6 +108,7 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 
 	/**
 	 * Register ServletContextAwareProcessor.
+	 *
 	 * @see ServletContextAwareProcessor
 	 */
 	@Override
@@ -141,8 +122,7 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	public final void refresh() throws BeansException, IllegalStateException {
 		try {
 			super.refresh();
-		}
-		catch (RuntimeException ex) {
+		} catch (RuntimeException ex) {
 			WebServer webServer = this.webServer;
 			if (webServer != null) {
 				webServer.stop();
@@ -155,9 +135,9 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	protected void onRefresh() {
 		super.onRefresh();
 		try {
+			// 创建Web容器服务
 			createWebServer();
-		}
-		catch (Throwable ex) {
+		} catch (Throwable ex) {
 			throw new ApplicationContextException("Unable to start web server", ex);
 		}
 	}
@@ -171,21 +151,23 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	private void createWebServer() {
+		// 刚开始这个this.webServer是null
 		WebServer webServer = this.webServer;
+		// 因为容器还没有启动，ServletContext刚启动的时候也是空
 		ServletContext servletContext = getServletContext();
 		if (webServer == null && servletContext == null) {
+			// 这里就是去启动Web容器
+			// 这里是去找ServletWebServerFactory，是从容器里面去拿。
+			// 那么这个是什么时候注入进去的呢? 看ServletWebServerFactoryAutoConfiguration自动诸注入类
+			// spring-boot-project\spring-boot-autoconfigure\src\main\resources\META-INF\spring.factories
 			ServletWebServerFactory factory = getWebServerFactory();
 			this.webServer = factory.getWebServer(getSelfInitializer());
-			getBeanFactory().registerSingleton("webServerGracefulShutdown",
-					new WebServerGracefulShutdownLifecycle(this.webServer));
-			getBeanFactory().registerSingleton("webServerStartStop",
-					new WebServerStartStopLifecycle(this, this.webServer));
-		}
-		else if (servletContext != null) {
+			getBeanFactory().registerSingleton("webServerGracefulShutdown", new WebServerGracefulShutdownLifecycle(this.webServer));
+			getBeanFactory().registerSingleton("webServerStartStop", new WebServerStartStopLifecycle(this, this.webServer));
+		} else if (servletContext != null) {
 			try {
 				getSelfInitializer().onStartup(servletContext);
-			}
-			catch (ServletException ex) {
+			} catch (ServletException ex) {
 				throw new ApplicationContextException("Cannot initialize servlet context", ex);
 			}
 		}
@@ -193,9 +175,8 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Returns the {@link ServletWebServerFactory} that should be used to create the
-	 * embedded {@link WebServer}. By default this method searches for a suitable bean in
-	 * the context itself.
+	 * Returns the {@link ServletWebServerFactory} that should be used to create the embedded {@link WebServer}. By default this method searches for a suitable bean in the context itself.
+	 *
 	 * @return a {@link ServletWebServerFactory} (never {@code null})
 	 */
 	protected ServletWebServerFactory getWebServerFactory() {
@@ -213,8 +194,8 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Returns the {@link ServletContextInitializer} that will be used to complete the
-	 * setup of this {@link WebApplicationContext}.
+	 * Returns the {@link ServletContextInitializer} that will be used to complete the setup of this {@link WebApplicationContext}.
+	 *
 	 * @return the self initializer
 	 * @see #prepareWebApplicationContext(ServletContext)
 	 */
@@ -245,10 +226,8 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Returns {@link ServletContextInitializer}s that should be used with the embedded
-	 * web server. By default this method will first attempt to find
-	 * {@link ServletContextInitializer}, {@link Servlet}, {@link Filter} and certain
-	 * {@link EventListener} beans.
+	 * Returns {@link ServletContextInitializer}s that should be used with the embedded web server. By default this method will first attempt to find {@link ServletContextInitializer}, {@link Servlet}, {@link Filter} and certain {@link EventListener} beans.
+	 *
 	 * @return the servlet initializer beans
 	 */
 	protected Collection<ServletContextInitializer> getServletContextInitializerBeans() {
@@ -256,10 +235,8 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Prepare the {@link WebApplicationContext} with the given fully loaded
-	 * {@link ServletContext}. This method is usually called from
-	 * {@link ServletContextInitializer#onStartup(ServletContext)} and is similar to the
-	 * functionality usually provided by a {@link ContextLoaderListener}.
+	 * Prepare the {@link WebApplicationContext} with the given fully loaded {@link ServletContext}. This method is usually called from {@link ServletContextInitializer#onStartup(ServletContext)} and is similar to the functionality usually provided by a {@link ContextLoaderListener}.
+	 *
 	 * @param servletContext the operational servlet context
 	 */
 	protected void prepareWebApplicationContext(ServletContext servletContext) {
@@ -284,8 +261,7 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 				long elapsedTime = System.currentTimeMillis() - getStartupDate();
 				logger.info("Root WebApplicationContext: initialization completed in " + elapsedTime + " ms");
 			}
-		}
-		catch (RuntimeException | Error ex) {
+		} catch (RuntimeException | Error ex) {
 			logger.error("Context initialization failed", ex);
 			servletContext.setAttribute(WebApplicationContext.ROOT_WEB_APPLICATION_CONTEXT_ATTRIBUTE, ex);
 			throw ex;
@@ -321,8 +297,8 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Returns the {@link WebServer} that was created by the context or {@code null} if
-	 * the server has not yet been created.
+	 * Returns the {@link WebServer} that was created by the context or {@code null} if the server has not yet been created.
+	 *
 	 * @return the embedded web server
 	 */
 	@Override
@@ -331,9 +307,7 @@ public class ServletWebServerApplicationContext extends GenericWebApplicationCon
 	}
 
 	/**
-	 * Utility class to store and restore any user defined scopes. This allow scopes to be
-	 * registered in an ApplicationContextInitializer in the same way as they would in a
-	 * classic non-embedded web application context.
+	 * Utility class to store and restore any user defined scopes. This allow scopes to be registered in an ApplicationContextInitializer in the same way as they would in a classic non-embedded web application context.
 	 */
 	public static class ExistingWebApplicationScopes {
 

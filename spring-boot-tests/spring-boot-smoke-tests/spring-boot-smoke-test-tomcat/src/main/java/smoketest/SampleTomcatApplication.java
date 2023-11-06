@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package smoketest.tomcat;
+package smoketest;
 
 import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;

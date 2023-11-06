@@ -17,6 +17,7 @@
 package smoketest.tomcat;
 
 import org.junit.jupiter.api.Test;
+import smoketest.SampleTomcatApplication;
 import smoketest.tomcat.service.HelloWorldService;
 import smoketest.tomcat.web.SampleController;
 
