@@ -262,17 +262,20 @@ public class SpringApplication {
 		// REACTIVE：响应式的WEB类型
 		// SERVLET：阻塞式的WEB类型
 		this.webApplicationType = WebApplicationType.deduceFromClasspath();
-		// 2、从spring.factories中获取ApplicationContextInitializer对象
-		setInitializers((Collection) getSpringFactoriesInstances(ApplicationContextInitializer.class));
-		// 3、从spring.factories中获取ApplicationListener对象
-		setListeners((Collection) getSpringFactoriesInstances(ApplicationListener.class));
+		// 2、从spring.factories中获取ApplicationContextInitializer对象，初始化器
+		this.setInitializers((Collection) getSpringFactoriesInstances(ApplicationContextInitializer.class));
+		// 3、从spring.factories中获取ApplicationListener对象，监听器
+		this.setListeners((Collection) getSpringFactoriesInstances(ApplicationListener.class));
 		// 4、推测Main类 main方法所在的类
+		// 传进来的就是启动类？其实不是，传进来的仅仅是一个配置类，只是我们将这个启动类作为了配置类
 		this.mainApplicationClass = deduceMainApplicationClass();
 	}
 
 	private Class<?> deduceMainApplicationClass() {
 		try {
+			// 拿到调用栈
 			StackTraceElement[] stackTrace = new RuntimeException().getStackTrace();
+			// 判断拿到这个main的名字
 			for (StackTraceElement stackTraceElement : stackTrace) {
 				if ("main".equals(stackTraceElement.getMethodName())) {
 					return Class.forName(stackTraceElement.getClassName());
@@ -295,14 +298,43 @@ public class SpringApplication {
 		stopWatch.start();
 		ConfigurableApplicationContext context = null;
 		configureHeadlessProperty();
+		// 从spring.factories中获取SpringApplicationRunListeners对象
+		// 默认会拿到EventPublishingRunListener，在启动过程中的各个阶段发布对应的ApplicationEvent
+		// SpringBoot自己实现了一个EventPublishingRunListener的默认实现
+		// 这里可以这么理解：
+		// 1、我们可以自己实现SpringApplicationRunListener接口，实现对SpringBoot启动的监听
+		// 2、也可以利用实现ApplicationListener接口，通过框架默认的SpringApplicationRunListener接口的实现
+		// （EventPublishingRunListener），通过内置的Spring事件机制来对Spring启动过程的监听，因为EventPublishingRunListener
+		// 的实现里面有一个事件发布器，我们就可以通过ApplicationListener接收返回的事件
+		//
 		SpringApplicationRunListeners listeners = getRunListeners(args);
+		// 发布，SpringBoot启动过程中有很多步骤：刚执行run方法时
 		listeners.starting();
 		try {
+			// 将run()的参数封装为DefaultApplicationArguments
 			ApplicationArguments applicationArguments = new DefaultApplicationArguments(args);
+			// 准备Environment，准备环境变量
+			// 包括操作系统，JVM、ServletContext、properties、yaml等等配置
+			// 会发布一个ApplicationEnvironmentPreparedEvent，环境准备完成的事件
+			// 会将这个环境变量都放置在ConfigurableEnvironment对象中
 			ConfigurableEnvironment environment = prepareEnvironment(listeners, applicationArguments);
+			// 默认spring.beaninfo.ignore=true。表示不需要jdk缓存beaninfo信息。Spring自己会缓存，
+			// 没啥用？
 			configureIgnoreBeanInfo(environment);
+			// 打印banner
 			Banner printedBanner = printBanner(environment);
+			// 创建Spring容器，根据推断的Web容器的类型，创建对应的Spring容器
 			context = createApplicationContext();
+			// 利用ApplicationContextInitializer初始化Spring容器
+			// 发布ApplicationContextInitializedEvent
+			// 关闭DefaultBootstrapContext
+			// 注册primarySources类，就是run方法run进来的类
+			// 发布ApplicationPreparedEvent事件
+			// 预处理Spring容器，这个时候Spring容器里面还没有任何东西
+			// 前面new SpringApplication时构建了很多对象，但是只是保存在SpringApplication中，这里处理
+			// 前文的一些环境变量
+			// 事件监听器等等
+			//
 			prepareContext(context, environment, listeners, applicationArguments, printedBanner);
 			refreshContext(context);
 			afterRefresh(context, applicationArguments);
@@ -310,6 +342,7 @@ public class SpringApplication {
 			if (this.logStartupInfo) {
 				new StartupInfoLogger(this.mainApplicationClass).logStarted(getApplicationLog(), stopWatch);
 			}
+			//
 			listeners.started(context);
 			callRunners(context, applicationArguments);
 		} catch (Throwable ex) {
@@ -326,17 +359,17 @@ public class SpringApplication {
 		return context;
 	}
 
-	private ConfigurableEnvironment prepareEnvironment(SpringApplicationRunListeners listeners,
-			ApplicationArguments applicationArguments) {
+	private ConfigurableEnvironment prepareEnvironment(SpringApplicationRunListeners listeners, ApplicationArguments applicationArguments) {
 		// Create and configure the environment
 		ConfigurableEnvironment environment = getOrCreateEnvironment();
 		configureEnvironment(environment, applicationArguments.getSourceArgs());
 		ConfigurationPropertySources.attach(environment);
+		// 环境准备完成的事件
 		listeners.environmentPrepared(environment);
+		// 将spring.main的参数通过get set的方式给SpringApplication这个类的属性赋值
 		bindToSpringApplication(environment);
 		if (!this.isCustomEnvironment) {
-			environment = new EnvironmentConverter(getClassLoader()).convertEnvironmentIfNecessary(environment,
-					deduceEnvironmentClass());
+			environment = new EnvironmentConverter(getClassLoader()).convertEnvironmentIfNecessary(environment, deduceEnvironmentClass());
 		}
 		ConfigurationPropertySources.attach(environment);
 		return environment;
@@ -353,33 +386,41 @@ public class SpringApplication {
 		}
 	}
 
-	private void prepareContext(ConfigurableApplicationContext context, ConfigurableEnvironment environment,
-			SpringApplicationRunListeners listeners, ApplicationArguments applicationArguments, Banner printedBanner) {
+	private void prepareContext(ConfigurableApplicationContext context, ConfigurableEnvironment environment, SpringApplicationRunListeners listeners, ApplicationArguments applicationArguments, Banner printedBanner) {
+		// 将前面生成的Environment设置到Spring容器
 		context.setEnvironment(environment);
+		// 将设置在SpringApplication上的beanNameGenerator、resourceLoader设置到spring容器
 		postProcessApplicationContext(context);
+		// 利用ApplicationContextInitializer初始化Spring容器，（Spring定义的ApplicationContextInitializer接口，在这里被调用，当然需要在spring.factories里面声明）
 		applyInitializers(context);
+		// 发布ApplicationContextInitializedEvent，表示ApplicationContextInitializer初始化Spring容器完成
 		listeners.contextPrepared(context);
 		if (this.logStartupInfo) {
 			logStartupInfo(context.getParent() == null);
 			logStartupProfileInfo(context);
 		}
-		// Add boot specific singleton beans
+		// SpringBoot默认的一些单例Bean，拿到Bean工厂
 		ConfigurableListableBeanFactory beanFactory = context.getBeanFactory();
 		beanFactory.registerSingleton("springApplicationArguments", applicationArguments);
 		if (printedBanner != null) {
 			beanFactory.registerSingleton("springBootBanner", printedBanner);
 		}
 		if (beanFactory instanceof DefaultListableBeanFactory) {
-			((DefaultListableBeanFactory) beanFactory)
-					.setAllowBeanDefinitionOverriding(this.allowBeanDefinitionOverriding);
+			((DefaultListableBeanFactory) beanFactory).setAllowBeanDefinitionOverriding(this.allowBeanDefinitionOverriding);
 		}
+		// 啥意思呢?就是我们配置的spring.main.lazy-initialization=false来进行判断
+		// 其实内部还是比较粗暴的，就是在后置处理器中将所有的beanname拿出来，设置setLazyInit(true);
+		// 这个lazyInitialization在哪里设置的呢？ 源码位置：bindToSpringApplication(environment);
 		if (this.lazyInitialization) {
 			context.addBeanFactoryPostProcessor(new LazyInitializationBeanFactoryPostProcessor());
 		}
-		// Load the sources
+		// 拿到启动配置类（run方法传进来的，启动包含）
 		Set<Object> sources = getAllSources();
 		Assert.notEmpty(sources, "Sources must not be empty");
+		// 将启动配置类解析为BeanDefinition注册到Spring容器
+		// 当Web项目的时候。context = AnnotationConfigServletWebServerApplicationContext
 		load(context, sources.toArray(new Object[0]));
+		// 发布ApplicationPreparedEvent事件，表示Spring容器已经准备好了，零碎的一些准备工作完成了
 		listeners.contextLoaded(context);
 	}
 
@@ -575,10 +616,11 @@ public class SpringApplication {
 	 * @param context the application context
 	 */
 	protected void postProcessApplicationContext(ConfigurableApplicationContext context) {
+		// 一般默认肯定是空的，也没有自己去设置的必要，不设置肯定是默认的
 		if (this.beanNameGenerator != null) {
-			context.getBeanFactory().registerSingleton(AnnotationConfigUtils.CONFIGURATION_BEAN_NAME_GENERATOR,
-					this.beanNameGenerator);
+			context.getBeanFactory().registerSingleton(AnnotationConfigUtils.CONFIGURATION_BEAN_NAME_GENERATOR, this.beanNameGenerator);
 		}
+		//资源加载器，不设置肯定是默认的
 		if (this.resourceLoader != null) {
 			if (context instanceof GenericApplicationContext) {
 				((GenericApplicationContext) context).setResourceLoader(this.resourceLoader);
@@ -601,8 +643,7 @@ public class SpringApplication {
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	protected void applyInitializers(ConfigurableApplicationContext context) {
 		for (ApplicationContextInitializer initializer : getInitializers()) {
-			Class<?> requiredType = GenericTypeResolver.resolveTypeArgument(initializer.getClass(),
-					ApplicationContextInitializer.class);
+			Class<?> requiredType = GenericTypeResolver.resolveTypeArgument(initializer.getClass(), ApplicationContextInitializer.class);
 			Assert.isInstanceOf(requiredType, context, "Unable to call initializer.");
 			initializer.initialize(context);
 		}
@@ -661,6 +702,10 @@ public class SpringApplication {
 		if (logger.isDebugEnabled()) {
 			logger.debug("Loading source " + StringUtils.arrayToCommaDelimitedString(sources));
 		}
+		// 构建BeanDefinitionLoader
+		// 将类注入到Spring形成一个BeanDefinition，需要的是AnnotatedBeanDefinitionReader
+		// 当Web项目的时候。context = AnnotationConfigServletWebServerApplicationContext
+		// 构造函数里面默认创建了AnnotatedBeanDefinitionReader
 		BeanDefinitionLoader loader = createBeanDefinitionLoader(getBeanDefinitionRegistry(context), sources);
 		if (this.beanNameGenerator != null) {
 			loader.setBeanNameGenerator(this.beanNameGenerator);
@@ -671,6 +716,8 @@ public class SpringApplication {
 		if (this.environment != null) {
 			loader.setEnvironment(this.environment);
 		}
+		// BeanDefinitionLoader的load其实就是执行AnnotatedBeanDefinitionReader.register(clasz)
+		// AnnotatedBeanDefinitionReader就是Spring框架里面的东西
 		loader.load();
 	}
 

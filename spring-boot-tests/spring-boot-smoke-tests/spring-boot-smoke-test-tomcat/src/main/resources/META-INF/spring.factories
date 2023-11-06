@@ -1,0 +1,3 @@
+org.springframework.boot.SpringApplicationRunListener=smoketest.listeners.MySpringApplicationRunListenerImpl
+
+org.springframework.context.ApplicationListener=smoketest.listeners.MyApplicationListenerImpl
