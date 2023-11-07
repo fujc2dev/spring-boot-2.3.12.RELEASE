@@ -369,13 +369,27 @@ public class SpringApplication {
 
 	private ConfigurableEnvironment prepareEnvironment(SpringApplicationRunListeners listeners, ApplicationArguments applicationArguments) {
 		// Create and configure the environment
+		// TODO：我们在那些地方可以配置SpringBoot
+		// 1、.properties\.yaml\ server.port=8084
+		// 2、操作系统环境变量  server.port=8083
+		// 3、JVM环境变量 -Dserver.port=8082
+		// 4、命令行环境变量命（--server.port=8081 -Dfile.encoding=UTF-8）
+		// 创建ApplicationServletEnvironment，里面添加了四个PropertySource
+		// 1. StubPropertySource {name='servletConfigInitParams'}
+		// 2. StubPropertySource {name='servletContextInitParams'}
+		// 3. PropertiesPropertySource {name='systemProperties'}
+		// 4. SystemEnvironmentPropertySource {name='systemEnvironment'}
 		ConfigurableEnvironment environment = getOrCreateEnvironment();
+		// 添加SimpleCommandLinePropertySource {name='commandLineArgs'}，放在首位
 		configureEnvironment(environment, applicationArguments.getSourceArgs());
+		// 把所有的PropertySources封装为一个ConfigurationPropertySourcesPropertySource
+		// 然后添加到environment中，放在首位
 		ConfigurationPropertySources.attach(environment);
-		// 环境准备完成的事件
+		// 环境准备完成的ApplicationEnvironmentPreparedEvent事件，ApplicationEnvironmentPreparedEvent
 		listeners.environmentPrepared(environment);
 		// 将spring.main的参数通过get set的方式给SpringApplication这个类的属性赋值
 		bindToSpringApplication(environment);
+		//
 		if (!this.isCustomEnvironment) {
 			environment = new EnvironmentConverter(getClassLoader()).convertEnvironmentIfNecessary(environment, deduceEnvironmentClass());
 		}
@@ -491,6 +505,12 @@ public class SpringApplication {
 		}
 		switch (this.webApplicationType) {
 			case SERVLET:
+				// Servlet配置
+				// 这里设置servletConfigInitParams、servletContextInitParams，怎么理解这个呢？
+				// 因为在Spring Mvc项目中，我们创建Web项目会配置web.xml。会配置一些参数。
+				//
+				//  systemEnvironment  操作系统的环境变量
+				//  systemProperties Jvm的环境变量
 				return new StandardServletEnvironment();
 			case REACTIVE:
 				return new StandardReactiveWebEnvironment();
@@ -510,9 +530,14 @@ public class SpringApplication {
 	protected void configureEnvironment(ConfigurableEnvironment environment, String[] args) {
 		if (this.addConversionService) {
 			ConversionService conversionService = ApplicationConversionService.getSharedInstance();
+			// 将一些类型转化器，比如把properties文件中的字符串转化为各种类型
 			environment.setConversionService((ConfigurableConversionService) conversionService);
 		}
+		// 添加默认的defaultProperties
+		// 添加SimpleCommandLinePrpertySource {name='commandLineArgs'}
+		// 把这些arg封装为CommandLinePropertySource
 		configurePropertySources(environment, args);
+		// 扩展方法
 		configureProfiles(environment, args);
 	}
 

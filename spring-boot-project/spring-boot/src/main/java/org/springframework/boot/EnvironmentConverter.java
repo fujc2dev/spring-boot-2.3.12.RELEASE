@@ -19,7 +19,6 @@ package org.springframework.boot;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
-
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.MutablePropertySources;
@@ -52,8 +51,8 @@ final class EnvironmentConverter {
 	private final ClassLoader classLoader;
 
 	/**
-	 * Creates a new {@link EnvironmentConverter} that will use the given
-	 * {@code classLoader} during conversion.
+	 * Creates a new {@link EnvironmentConverter} that will use the given {@code classLoader} during conversion.
+	 *
 	 * @param classLoader the class loader to use
 	 */
 	EnvironmentConverter(ClassLoader classLoader) {
@@ -61,15 +60,13 @@ final class EnvironmentConverter {
 	}
 
 	/**
-	 * Converts the given {@code environment} to the given {@link StandardEnvironment}
-	 * type. If the environment is already of the same type, no conversion is performed
-	 * and it is returned unchanged.
+	 * Converts the given {@code environment} to the given {@link StandardEnvironment} type. If the environment is already of the same type, no conversion is performed and it is returned unchanged.
+	 *
 	 * @param environment the Environment to convert
-	 * @param type the type to convert the Environment to
+	 * @param type        the type to convert the Environment to
 	 * @return the converted Environment
 	 */
-	StandardEnvironment convertEnvironmentIfNecessary(ConfigurableEnvironment environment,
-			Class<? extends StandardEnvironment> type) {
+	StandardEnvironment convertEnvironmentIfNecessary(ConfigurableEnvironment environment, Class<? extends StandardEnvironment> type) {
 		if (type.equals(environment.getClass())) {
 			return (StandardEnvironment) environment;
 		}
@@ -88,8 +85,7 @@ final class EnvironmentConverter {
 	private StandardEnvironment createEnvironment(Class<? extends StandardEnvironment> type) {
 		try {
 			return type.newInstance();
-		}
-		catch (Exception ex) {
+		} catch (Exception ex) {
 			return new StandardEnvironment();
 		}
 	}
@@ -107,8 +103,7 @@ final class EnvironmentConverter {
 		try {
 			Class<?> webEnvironmentClass = ClassUtils.forName(CONFIGURABLE_WEB_ENVIRONMENT_CLASS, classLoader);
 			return webEnvironmentClass.isAssignableFrom(conversionType);
-		}
-		catch (Throwable ex) {
+		} catch (Throwable ex) {
 			return false;
 		}
 	}

@@ -50,4 +50,12 @@ public class SampleTomcatApplication {
 		SpringApplication.run(SampleTomcatApplication.class, args);
 	}
 
+	/**
+	 * 问题：
+	 * 我在环境变量设置的server.port 在哪里生效的？
+	 * springboot加载环境变量
+	 * application.properties在哪里生效的？
+	 * ConfigFileApplicationListener
+	 */
+
 }
