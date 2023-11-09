@@ -8,7 +8,7 @@ import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
 
 /**
- * 功能描述
+ * 扫描之前、应用程序初始化之前。扫描是Spring容器创建之后，调用refresh()方法之后才执行的
  *
  * @author fujc-dev@qq.com
  * @date: 2023年11月09日 13:46
