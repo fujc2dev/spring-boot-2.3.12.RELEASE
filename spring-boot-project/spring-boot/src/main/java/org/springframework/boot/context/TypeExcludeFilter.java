@@ -61,7 +61,9 @@ public class TypeExcludeFilter implements TypeFilter, BeanFactoryAware {
 	@Override
 	public boolean match(MetadataReader metadataReader, MetadataReaderFactory metadataReaderFactory)
 			throws IOException {
+		// 扫描到某一个类的时候，就会将这个类的信息传进来（metadataReader）
 		if (this.beanFactory instanceof ListableBeanFactory && getClass() == TypeExcludeFilter.class) {
+			//
 			for (TypeExcludeFilter delegate : getDelegates()) {
 				if (delegate.match(metadataReader, metadataReaderFactory)) {
 					return true;
@@ -74,6 +76,8 @@ public class TypeExcludeFilter implements TypeFilter, BeanFactoryAware {
 	private Collection<TypeExcludeFilter> getDelegates() {
 		Collection<TypeExcludeFilter> delegates = this.delegates;
 		if (delegates == null) {
+			// 在BeanFactory中 去找TypeExcludeFilter类型的Bean对象，我们可以在自己编写一个派生自TypeExcludeFilter类的实现。实现记录的逻辑
+			// 同时将这个自定义的排除实现注入到Bean工厂，那么在SpringBoot启动的时候，去bean工厂拿到的了这些注入的排除过滤器。进行调用
 			delegates = ((ListableBeanFactory) this.beanFactory).getBeansOfType(TypeExcludeFilter.class).values();
 			this.delegates = delegates;
 		}

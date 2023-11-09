@@ -18,7 +18,6 @@ package org.springframework.boot.autoconfigure;
 
 import java.io.IOException;
 import java.util.List;
-
 import org.springframework.beans.factory.BeanClassLoaderAware;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.support.SpringFactoriesLoader;
@@ -43,6 +42,7 @@ public class AutoConfigurationExcludeFilter implements TypeFilter, BeanClassLoad
 		this.beanClassLoader = beanClassLoader;
 	}
 
+	//
 	@Override
 	public boolean match(MetadataReader metadataReader, MetadataReaderFactory metadataReaderFactory)
 			throws IOException {
@@ -50,17 +50,19 @@ public class AutoConfigurationExcludeFilter implements TypeFilter, BeanClassLoad
 	}
 
 	private boolean isConfiguration(MetadataReader metadataReader) {
+		// 标记了@Configuration主机
 		return metadataReader.getAnnotationMetadata().isAnnotated(Configuration.class.getName());
 	}
 
 	private boolean isAutoConfiguration(MetadataReader metadataReader) {
+		// 当前扫描到的类是否包含在集合内，为什么呢？因为自动配置类本来就需要被解析，再执行一次有可能会就会报错
 		return getAutoConfigurations().contains(metadataReader.getClassMetadata().getClassName());
 	}
 
 	protected List<String> getAutoConfigurations() {
 		if (this.autoConfigurations == null) {
-			this.autoConfigurations = SpringFactoriesLoader.loadFactoryNames(EnableAutoConfiguration.class,
-					this.beanClassLoader);
+			// 获取所有spring.factories里面配置的配置类
+			this.autoConfigurations = SpringFactoriesLoader.loadFactoryNames(EnableAutoConfiguration.class, this.beanClassLoader);
 		}
 		return this.autoConfigurations;
 	}

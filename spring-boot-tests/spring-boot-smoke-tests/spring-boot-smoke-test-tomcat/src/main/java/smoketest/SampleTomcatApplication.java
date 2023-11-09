@@ -16,13 +16,17 @@
 
 package smoketest;
 
+import java.io.IOException;
 import javax.servlet.ServletContextEvent;
 import javax.servlet.ServletContextListener;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.type.classreading.MetadataReader;
+import org.springframework.core.type.classreading.MetadataReaderFactory;
 
 @SpringBootApplication
 public class SampleTomcatApplication {
@@ -46,8 +50,27 @@ public class SampleTomcatApplication {
 		};
 	}
 
+	/**
+	 * 这里我们注入了一个 TypeExcludeFilter的Bean，按理来说。我们的MyController在注入MyService的时候会报错。
+	 * 但是，在实际运行的时候，其实没有生效。为什么？
+	 * 这里有一个Spring在解析的时候的先后顺序。
+	 * 我们都知道Spring的refresh()时，后置处理器在加载Configuration时，处理是有先后顺序的。
+	 * 可以从过查看：ConfigurationClassPostProcessor
+	 * @return
+	 */
+	@Bean
+	public TypeExcludeFilter typeExcludeFilter() {
+		return new TypeExcludeFilter() {
+			@Override
+			public boolean match(MetadataReader metadataReader, MetadataReaderFactory metadataReaderFactory) throws IOException {
+				return metadataReader.getClassMetadata().getClassName().equals("smoketest.services.MyService");
+			}
+		};
+	}
+
 	public static void main(String[] args) {
 		SpringApplication.run(SampleTomcatApplication.class, args);
+
 	}
 
 	/**
