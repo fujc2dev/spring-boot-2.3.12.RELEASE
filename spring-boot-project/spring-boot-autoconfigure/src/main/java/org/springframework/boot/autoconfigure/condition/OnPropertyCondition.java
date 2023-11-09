@@ -84,6 +84,7 @@ class OnPropertyCondition extends SpringBootCondition {
 		return annotationAttributes;
 	}
 
+	//
 	private ConditionOutcome determineOutcome(AnnotationAttributes annotationAttributes, PropertyResolver resolver) {
 		Spec spec = new Spec(annotationAttributes);
 		List<String> missingProperties = new ArrayList<>();

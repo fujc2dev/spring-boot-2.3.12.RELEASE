@@ -91,6 +91,7 @@ class OnWebApplicationCondition extends FilteringSpringBootCondition {
 		if (required && !outcome.isMatch()) {
 			return ConditionOutcome.noMatch(outcome.getConditionMessage());
 		}
+		// 没有拿到ConditionalOnWebApplication注解，但是又是一个Web应用
 		if (!required && outcome.isMatch()) {
 			return ConditionOutcome.noMatch(outcome.getConditionMessage());
 		}

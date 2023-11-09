@@ -17,7 +17,6 @@
 package org.springframework.boot.autoconfigure.aop;
 
 import org.aspectj.weaver.Advice;
-
 import org.springframework.aop.config.AopConfigUtils;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.support.BeanDefinitionRegistry;
@@ -28,20 +27,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 
 /**
- * {@link org.springframework.boot.autoconfigure.EnableAutoConfiguration
- * Auto-configuration} for Spring's AOP support. Equivalent to enabling
- * {@link EnableAspectJAutoProxy @EnableAspectJAutoProxy} in your configuration.
+ * {@link org.springframework.boot.autoconfigure.EnableAutoConfiguration Auto-configuration} for Spring's AOP support. Equivalent to enabling {@link EnableAspectJAutoProxy @EnableAspectJAutoProxy} in your configuration.
  * <p>
- * The configuration will not be activated if {@literal spring.aop.auto=false}. The
- * {@literal proxyTargetClass} attribute will be {@literal true}, by default, but can be
- * overridden by specifying {@literal spring.aop.proxy-target-class=false}.
+ * The configuration will not be activated if {@literal spring.aop.auto=false}. The {@literal proxyTargetClass} attribute will be {@literal true}, by default, but can be overridden by specifying {@literal spring.aop.proxy-target-class=false}.
  *
  * @author Dave Syer
  * @author Josh Long
- * @since 1.0.0
  * @see EnableAspectJAutoProxy
+ * @since 1.0.0
  */
 @Configuration(proxyBeanMethods = false)
+// spring.aop 假如没有配置这个（matchIfMissing=true）也是满足的，默认会开启aop
+// 利用Environment去匹配
 @ConditionalOnProperty(prefix = "spring.aop", name = "auto", havingValue = "true", matchIfMissing = true)
 public class AopAutoConfiguration {
 
@@ -57,6 +54,11 @@ public class AopAutoConfiguration {
 
 		}
 
+		// proxy-target-class = true 默认就用的cglib
+		// jdk 动态代理与cglib的区别？
+		// jdk 代理的是接口，注入的时候必须用接口
+		// cglib 可以代理普通类
+		// 注意：如果代理的类没有实现接口，就算是配置了jdk动态代理，因为没有实现接口，还是会使用cglib
 		@Configuration(proxyBeanMethods = false)
 		@EnableAspectJAutoProxy(proxyTargetClass = true)
 		@ConditionalOnProperty(prefix = "spring.aop", name = "proxy-target-class", havingValue = "true",

@@ -30,7 +30,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-
 import org.springframework.aop.scope.ScopedProxyUtils;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.HierarchicalBeanFactory;
@@ -114,9 +113,13 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 	public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
 		ConditionMessage matchMessage = ConditionMessage.empty();
 		MergedAnnotations annotations = metadata.getAnnotations();
+		// ConditionalOnBean
 		if (annotations.isPresent(ConditionalOnBean.class)) {
+			// spec 当前注解中的一些配置
 			Spec<ConditionalOnBean> spec = new Spec<>(context, metadata, annotations, ConditionalOnBean.class);
+			// 匹配 在Spring的容器中找Bean
 			MatchResult matchResult = getMatchingBeans(context, spec);
+			// 判断是不是多有的匹配Bean都找到了
 			if (!matchResult.isAllMatched()) {
 				String reason = createOnBeanNoMatchReason(matchResult);
 				return ConditionOutcome.noMatch(spec.message().because(reason));
@@ -128,9 +131,9 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			Spec<ConditionalOnSingleCandidate> spec = new SingleCandidateSpec(context, metadata, annotations);
 			MatchResult matchResult = getMatchingBeans(context, spec);
 			if (!matchResult.isAllMatched()) {
+				// 没有找到直接返回
 				return ConditionOutcome.noMatch(spec.message().didNotFind("any beans").atAll());
-			}
-			else if (!hasSingleAutowireCandidate(context.getBeanFactory(), matchResult.getNamesOfAllMatches(),
+			} else if (!hasSingleAutowireCandidate(context.getBeanFactory(), matchResult.getNamesOfAllMatches(),
 					spec.getStrategy() == SearchStrategy.ALL)) {
 				return ConditionOutcome.noMatch(spec.message().didNotFind("a primary bean from beans")
 						.items(Style.QUOTE, matchResult.getNamesOfAllMatches()));
@@ -177,8 +180,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			}
 			if (typeMatches.isEmpty()) {
 				result.recordUnmatchedType(type);
-			}
-			else {
+			} else {
 				result.recordMatchedType(type, typeMatches);
 			}
 		}
@@ -188,16 +190,14 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			annotationMatches.removeAll(beansIgnoredByType);
 			if (annotationMatches.isEmpty()) {
 				result.recordUnmatchedAnnotation(annotation);
-			}
-			else {
+			} else {
 				result.recordMatchedAnnotation(annotation, annotationMatches);
 			}
 		}
 		for (String beanName : spec.getNames()) {
 			if (!beansIgnoredByType.contains(beanName) && containsBean(beanFactory, beanName, considerHierarchy)) {
 				result.recordMatchedName(beanName);
-			}
-			else {
+			} else {
 				result.recordUnmatchedName(beanName);
 			}
 		}
@@ -220,8 +220,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 		try {
 			return getBeanNamesForType(beanFactory, considerHierarchy, resolve(type, classLoader),
 					parameterizedContainers);
-		}
-		catch (ClassNotFoundException | NoClassDefFoundError ex) {
+		} catch (ClassNotFoundException | NoClassDefFoundError ex) {
 			return Collections.emptySet();
 		}
 	}
@@ -256,8 +255,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 		try {
 			result = collectBeanNamesForAnnotation(beanFactory, resolveAnnotationType(classLoader, type),
 					considerHierarchy, result);
-		}
-		catch (ClassNotFoundException ex) {
+		} catch (ClassNotFoundException ex) {
 			// Continue
 		}
 		return (result != null) ? result : Collections.emptySet();
@@ -341,8 +339,9 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 		}
 	}
 
-	private boolean hasSingleAutowireCandidate(ConfigurableListableBeanFactory beanFactory, Set<String> beanNames,
-			boolean considerHierarchy) {
+	private boolean hasSingleAutowireCandidate(ConfigurableListableBeanFactory beanFactory, Set<String> beanNames, boolean considerHierarchy) {
+		// 只找到一个 。
+		// 找到了多个，但是找到了一个标记了@Primary注解
 		return (beanNames.size() == 1 || getPrimaryBeans(beanFactory, beanNames, considerHierarchy).size() == 1);
 	}
 
@@ -364,8 +363,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			return beanFactory.getBeanDefinition(beanName);
 		}
 		if (considerHierarchy && beanFactory.getParentBeanFactory() instanceof ConfigurableListableBeanFactory) {
-			return findBeanDefinition(((ConfigurableListableBeanFactory) beanFactory.getParentBeanFactory()), beanName,
-					considerHierarchy);
+			return findBeanDefinition(((ConfigurableListableBeanFactory) beanFactory.getParentBeanFactory()), beanName, considerHierarchy);
 		}
 		return null;
 	}
@@ -427,8 +425,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			if (types.isEmpty() && this.names.isEmpty()) {
 				try {
 					types = deducedBeanType(context, metadata);
-				}
-				catch (BeanTypeDeductionException ex) {
+				} catch (BeanTypeDeductionException ex) {
 					deductionException = ex;
 				}
 			}
@@ -450,8 +447,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 				for (Object value : values) {
 					if (value instanceof String[]) {
 						merge(result, (String[]) value);
-					}
-					else if (value instanceof String) {
+					} else if (value instanceof String) {
 						merge(result, (String) value);
 					}
 				}
@@ -471,8 +467,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			for (String className : classNames) {
 				try {
 					resolved.add(resolve(className, this.classLoader));
-				}
-				catch (ClassNotFoundException | NoClassDefFoundError ex) {
+				} catch (ClassNotFoundException | NoClassDefFoundError ex) {
 				}
 			}
 			return resolved;
@@ -512,8 +507,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 			try {
 				Class<?> returnType = getReturnType(context, metadata);
 				return Collections.singleton(returnType.getName());
-			}
-			catch (Throwable ex) {
+			} catch (Throwable ex) {
 				throw new BeanTypeDeductionException(metadata.getDeclaringClassName(), metadata.getMethodName(), ex);
 			}
 		}
@@ -627,8 +621,7 @@ class OnBeanCondition extends FilteringSpringBootCondition implements Configurat
 	}
 
 	/**
-	 * Specialized {@link Spec specification} for
-	 * {@link ConditionalOnSingleCandidate @ConditionalOnSingleCandidate}.
+	 * Specialized {@link Spec specification} for {@link ConditionalOnSingleCandidate @ConditionalOnSingleCandidate}.
 	 */
 	private static class SingleCandidateSpec extends Spec<ConditionalOnSingleCandidate> {
 

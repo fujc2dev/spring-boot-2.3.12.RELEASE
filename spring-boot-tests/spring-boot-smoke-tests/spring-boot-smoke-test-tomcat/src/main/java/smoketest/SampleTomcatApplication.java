@@ -81,4 +81,18 @@ public class SampleTomcatApplication {
 	 * ConfigFileApplicationListener
 	 */
 
+	/**
+	 * SpringBoot中的常用条件注解有:
+	 * 1.ConditionalOnBean: 是否存在某个某类或某个名字的Bean
+	 * 2.ConditionalOnMissingBean: 是否缺失某个某类或某个名字的Bean
+	 * 3.ConditionalOnSingleCandidate: 是否符合指定类型的Bean只有一个
+	 * 4.ConditionalOnClass: 是否存在某个类
+	 * 5.ConditionalOnMissingClass: 是否缺失某个类
+	 * 6.ConditionalOnExpression: 指定的表达式返回的是true还是false，SpringEL表达式
+	 * 7.ConditionalOnJava: 判断Java版本
+	 * 8.ConditionalOnWebApplication: 当前应用是不是一个Web应用
+	 * 9.ConditionalOnNotWebApplication: 当前应用不是一个Web应用
+	 * 10.ConditionalOnProperty: Environment中是否存在某个属性
+	 */
+
 }

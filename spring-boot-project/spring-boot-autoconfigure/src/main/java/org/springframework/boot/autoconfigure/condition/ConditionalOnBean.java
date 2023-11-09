@@ -61,6 +61,7 @@ import org.springframework.context.annotation.Conditional;
 @Target({ ElementType.TYPE, ElementType.METHOD })
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
+// 对应的条件逻辑实现就是这个类 OnBeanCondition
 @Conditional(OnBeanCondition.class)
 public @interface ConditionalOnBean {
 
