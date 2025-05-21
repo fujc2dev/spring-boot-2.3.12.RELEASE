@@ -1,14 +1,20 @@
 // 放在第一行
 buildscript {
     repositories {
-        maven { url 'http://repo.crec.cn/repository/maven-public' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/central' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/apache-snapshots' }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://maven.aliyun.com/nexus/content/groups/public/'
+        }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://maven.aliyun.com/nexus/content/repositories/jcenter'
+        }
+        maven {
+            allowInsecureProtocol = true
+            url "https://repo.spring.io/plugins-release"
+        }
     }
 }
-
 
 
 plugins {
@@ -20,11 +26,27 @@ allprojects {
     group "org.springframework.boot"
 
     repositories {
-        maven { url 'http://repo.crec.cn/repository/maven-public' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/central' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/apache-snapshots' }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://maven.aliyun.com/nexus/content/groups/public/'
+        }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://maven.aliyun.com/nexus/content/repositories/jcenter'
+        }
+        mavenCentral()
+        if (!version.endsWith('RELEASE')) {
+            maven {
+                allowInsecureProtocol = true
+                url "https://repo.spring.io/milestone"
+            }
+        }
+        if (version.endsWith('BUILD-SNAPSHOT')) {
+            maven {
+                allowInsecureProtocol = true
+                url "https://repo.spring.io/snapshot"
+            }
+        }
     }
 
     configurations.all {

@@ -1,15 +1,24 @@
 pluginManagement {
     repositories {
-        maven { url 'http://repo.crec.cn/repository/maven-public' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/central' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/apache-snapshots' }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://maven.aliyun.com/nexus/content/groups/public/'
+        }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://maven.aliyun.com/nexus/content/repositories/jcenter'
+        }
         mavenCentral()
         gradlePluginPortal()
-        maven { url 'https://repo.spring.io/plugins-release-local' }
+        maven {
+            allowInsecureProtocol = true
+            url 'https://repo.spring.io/plugins-release'
+        }
         if (version.endsWith('BUILD-SNAPSHOT')) {
-            maven { url "https://repo.spring.io/snapshot" }
+            maven {
+                allowInsecureProtocol = true
+                url "https://repo.spring.io/snapshot"
+            }
         }
     }
     resolutionStrategy {
