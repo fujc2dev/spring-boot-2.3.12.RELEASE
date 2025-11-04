@@ -1,13 +1,7 @@
 pluginManagement {
     repositories {
-        maven {
-            allowInsecureProtocol = true
-            url 'https://maven.aliyun.com/nexus/content/groups/public/'
-        }
-        maven {
-            allowInsecureProtocol = true
-            url 'https://maven.aliyun.com/nexus/content/repositories/jcenter'
-        }
+        maven { url 'https://maven.aliyun.com/nexus/content/groups/public/' }
+        maven { url 'https://maven.aliyun.com/nexus/content/repositories/jcenter' }
         mavenCentral()
         gradlePluginPortal()
         maven {
@@ -35,7 +29,7 @@ pluginManagement {
 
 plugins {
     id "com.gradle.enterprise" version "3.6.1"
-    id "io.spring.ge.conventions" version "0.0.7"
+//    id "io.spring.ge.conventions" version "0.0.7"
 }
 
 rootProject.name = "spring-boot-2.3.12.RELEASE"
