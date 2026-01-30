@@ -332,7 +332,7 @@ public class SpringApplication {
 			// 会将这个环境变量都放置在ConfigurableEnvironment对象中
 			ConfigurableEnvironment environment = prepareEnvironment(listeners, applicationArguments);
 			// 默认spring.beaninfo.ignore=true。表示不需要jdk缓存beaninfo信息。Spring自己会缓存，
-			//  判断一些环境的值，并设置一些环境的值，不知道作用是干啥的？
+			// spring.beaninfo.ignore 的配置用来决定是否跳过 BeanInfo 类的扫描，如果设置为 true,则跳过。
 			configureIgnoreBeanInfo(environment);
 			// 打印banner
 			Banner printedBanner = printBanner(environment);
@@ -354,6 +354,7 @@ public class SpringApplication {
 			// 启动Spring容器，会解析配置类。扫描、启动WebServer
 			// 这个就是Spring框架的	refresh()方法，解析注解，执行后置处理器，初始化单利的Bean，执行Bean的后置处理器等等很多处理
 			// onRefresh里面的模板方法执行创建WebServer
+			// 如果读过SpringMvc源码的话，会发现这里就是调用了onRefresh方法，在里面创建了WebServer
 			refreshContext(context);
 			// 空方法，留给开发者自己扩展
 			afterRefresh(context, applicationArguments);
@@ -440,7 +441,13 @@ public class SpringApplication {
 		}
 	}
 
-	private void prepareContext(ConfigurableApplicationContext context, ConfigurableEnvironment environment, SpringApplicationRunListeners listeners, ApplicationArguments applicationArguments, Banner printedBanner) {
+	private void prepareContext(
+			ConfigurableApplicationContext context,
+			ConfigurableEnvironment environment,
+			SpringApplicationRunListeners listeners,
+			ApplicationArguments applicationArguments,
+			Banner printedBanner
+	) {
 		// 将前面生成的Environment设置到Spring容器
 		context.setEnvironment(environment);
 		// 将设置在SpringApplication上的beanNameGenerator、resourceLoader设置到spring容器
@@ -464,7 +471,7 @@ public class SpringApplication {
 		}
 		// 啥意思呢?就是我们配置的spring.main.lazy-initialization=false来进行判断
 		// 其实内部还是比较粗暴的，就是在后置处理器中将所有的beanname拿出来，设置setLazyInit(true);
-		// 这个lazyInitialization在哪里设置的呢？ 源码位置：bindToSpringApplication(environment);
+		// 这个lazyInitialization在哪里设置的呢？ 没有地方用啊。应用场景是啥？
 		if (this.lazyInitialization) {
 			context.addBeanFactoryPostProcessor(new LazyInitializationBeanFactoryPostProcessor());
 		}
@@ -639,12 +646,9 @@ public class SpringApplication {
 	}
 
 	private void configureIgnoreBeanInfo(ConfigurableEnvironment environment) {
-		// 步骤1：检查JVM系统属性中是否已设置"spring.beaninfo.ignore"
 		if (System.getProperty(CachedIntrospectionResults.IGNORE_BEANINFO_PROPERTY_NAME) == null) {
-			// 步骤2：如果系统属性没设置，从Spring环境（Environment）读取配置
 			// 读取key为"spring.beaninfo.ignore"的配置，没有则默认值为Boolean.TRUE
 			Boolean ignore = environment.getProperty("spring.beaninfo.ignore", Boolean.class, Boolean.TRUE);
-			// 步骤3：将值设置为JVM系统属性，供Spring内部类（CachedIntrospectionResults）读取
 			System.setProperty(CachedIntrospectionResults.IGNORE_BEANINFO_PROPERTY_NAME, ignore.toString());
 		}
 	}
