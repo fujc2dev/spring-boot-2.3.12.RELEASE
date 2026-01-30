@@ -276,7 +276,6 @@ public class SpringApplication {
 		this.setInitializers((Collection) getSpringFactoriesInstances(ApplicationContextInitializer.class));
 		// 6、设置监听器
 		// 从spring.factories中获取ApplicationListener对象，监听器
-		// 这里注册的监听器有点意思，好像SpringCloud的启动就是触发的一个ApplicationEnvironmentPreparedEvent事件
 		// 只是拿出来，还没有做事情。这些初始化需要配合Spring容器来做，此时Spring容器还没有创建
 		this.setListeners((Collection) getSpringFactoriesInstances(ApplicationListener.class));
 		// 7、推断主入口应用类
@@ -316,15 +315,10 @@ public class SpringApplication {
 		stopWatch.start();
 		ConfigurableApplicationContext context = null;
 		configureHeadlessProperty();
-		// 从spring.factories中获取SpringApplicationRunListeners对象
+		// 它就是一个工具类，用来发送事件，里面有我们spring.factories注册的所有的SpringApplicationRunListener事件
+		// 从spring.factories中获取SpringApplicationRunListener对象
 		// 默认会拿到EventPublishingRunListener，在启动过程中的各个阶段发布对应的ApplicationEvent
-		// SpringBoot自己实现了一个EventPublishingRunListener的默认实现
-		// 这里可以这么理解：
-		// 1、我们可以自己实现SpringApplicationRunListener接口，实现对SpringBoot启动的监听
-		// 2、也可以利用实现ApplicationListener接口，通过框架默认的SpringApplicationRunListener接口的实现
-		// （EventPublishingRunListener），通过内置的Spring事件机制来对Spring启动过程的监听，因为EventPublishingRunListener
-		// 的实现里面有一个事件发布器，我们就可以通过ApplicationListener接收返回的事件
-		//
+		// SpringBoot官方自己实现了一个EventPublishingRunListener的默认实现，用来监听SpringBoot启动过程中的各个阶段
 		SpringApplicationRunListeners listeners = getRunListeners(args);
 		// 发布，SpringBoot启动过程中有很多步骤：刚执行run方法时
 		listeners.starting();
@@ -334,6 +328,7 @@ public class SpringApplication {
 			// 准备Environment，准备环境变量
 			// 包括操作系统，JVM、ServletContext、properties、yaml等等配置
 			// 会发布一个ApplicationEnvironmentPreparedEvent，环境准备完成的事件
+			// 好像SpringCloud的启动就是触发的一个ApplicationEnvironmentPreparedEvent事件
 			// 会将这个环境变量都放置在ConfigurableEnvironment对象中
 			ConfigurableEnvironment environment = prepareEnvironment(listeners, applicationArguments);
 			// 默认spring.beaninfo.ignore=true。表示不需要jdk缓存beaninfo信息。Spring自己会缓存，
@@ -389,31 +384,47 @@ public class SpringApplication {
 	}
 
 	private ConfigurableEnvironment prepareEnvironment(SpringApplicationRunListeners listeners, ApplicationArguments applicationArguments) {
-		// Create and configure the environment
 		// TODO：我们在那些地方可以配置SpringBoot
-		// 1、.properties\.yaml\ server.port=8084
+		// 1、.properties.yaml server.port=8084
 		// 2、操作系统环境变量  server.port=8083
 		// 3、JVM环境变量 -Dserver.port=8082
 		// 4、命令行环境变量命（--server.port=8081 -Dfile.encoding=UTF-8）
 		// 创建ApplicationServletEnvironment，里面添加了四个PropertySource
-		// 1. StubPropertySource {name='servletConfigInitParams'}
-		// 2. StubPropertySource {name='servletContextInitParams'}
-		// 3. PropertiesPropertySource {name='systemProperties'}
-		// 4. SystemEnvironmentPropertySource {name='systemEnvironment'}
+		// 1. StubPropertySource {name='servletConfigInitParams'} ServletConfig 的初始化参数 对应web.xml里<servlet>标签下的<init-param>，或代码中ServletConfig.getInitParameter()
+		// 2. StubPropertySource {name='servletContextInitParams'} ServletContext 的上下文参数（全局） 对应web.xml里<context-param>，或 Tomcat 的context.xml配置，全局生效
+		// 3. PropertiesPropertySource {name='systemProperties'} JVM 系统属性（-D 参数，比如-Dserver.port=8080） 读取 JVM 启动参数
+		// 4. SystemEnvironmentPropertySource {name='systemEnvironment'} 操作系统环境变量（比如 Windows 的 PATH、Linux 的 HOME） 读取操作系统级别的环境变量
 		ConfigurableEnvironment environment = getOrCreateEnvironment();
 		// 添加SimpleCommandLinePropertySource {name='commandLineArgs'}，放在首位
 		configureEnvironment(environment, applicationArguments.getSourceArgs());
 		// 把所有的PropertySources封装为一个ConfigurationPropertySourcesPropertySource
-		// 然后添加到environment中，放在首位
+		// 然后添加到environment中
 		ConfigurationPropertySources.attach(environment);
-		// 环境准备完成的ApplicationEnvironmentPreparedEvent事件，ApplicationEnvironmentPreparedEvent
+		// 推送环境准备的事件消息
+		// 问: 之前一直看不懂，我就发一个事件，你咋把application的yml咋全部给我读出来呢
+		// 后面跟豆包哥聊了下，SpringApplication构造函数时候从spring.factories里面构建了所有实现ApplicationListener接口，并且创建实例
+		// 然后这里发布消息，这里发布的是ApplicationEnvironmentPreparedEvent
+		// FileEncodingApplicationListener\FileEncodingApplicationListener 其他的还没有逐个看
+		// 发布事件，然后监听器拿到这个事件，然后去读取application.yml里面的配置信息
+		// 我就是说我怎么发一个消息，就看到它读了我的配置文件
+		// 主线：就是将应用程序涉及到的配置信息都拿出来，放到environment这个对象里面
+		// 这个配置目前绕来绕去还没有彻底搞清楚。
 		listeners.environmentPrepared(environment);
 		// 将spring.main的参数通过get set的方式给SpringApplication这个类的属性赋值
 		bindToSpringApplication(environment);
-		//
+		// 我们可以使用SpringApplication.setEnvironment(...)设置自己的环境变量
+		// 条件：仅当用户没有自定义环境变量时，才会执行该方法。
 		if (!this.isCustomEnvironment) {
-			environment = new EnvironmentConverter(getClassLoader()).convertEnvironmentIfNecessary(environment, deduceEnvironmentClass());
+			// 1. 创建环境转换器（传入类加载器，用于加载目标Environment类）
+			EnvironmentConverter converter = new EnvironmentConverter(getClassLoader());
+			// 2. 核心：转换环境类型（必要时）
+			// 参数1：当前已初始化的基础Environment（比如默认的StandardEnvironment）
+			// 参数2：deduceEnvironmentClass() → 推导应用应该使用的「目标Environment类型」
+			// 我调试了很多次 都是原路返回的，不会触发转换
+			// 根据与豆包的讨论，以前的老版本好像是返回ApplicationServletEnvironment，所以才有的转换。我感觉直接忽略吧
+			environment = converter.convertEnvironmentIfNecessary(environment, deduceEnvironmentClass());
 		}
+		// 这个好像是将之前添加的ConfigurationPropertySourcesPropertySource删除,然后重新添加一个
 		ConfigurationPropertySources.attach(environment);
 		return environment;
 	}
@@ -628,8 +639,12 @@ public class SpringApplication {
 	}
 
 	private void configureIgnoreBeanInfo(ConfigurableEnvironment environment) {
+		// 步骤1：检查JVM系统属性中是否已设置"spring.beaninfo.ignore"
 		if (System.getProperty(CachedIntrospectionResults.IGNORE_BEANINFO_PROPERTY_NAME) == null) {
+			// 步骤2：如果系统属性没设置，从Spring环境（Environment）读取配置
+			// 读取key为"spring.beaninfo.ignore"的配置，没有则默认值为Boolean.TRUE
 			Boolean ignore = environment.getProperty("spring.beaninfo.ignore", Boolean.class, Boolean.TRUE);
+			// 步骤3：将值设置为JVM系统属性，供Spring内部类（CachedIntrospectionResults）读取
 			System.setProperty(CachedIntrospectionResults.IGNORE_BEANINFO_PROPERTY_NAME, ignore.toString());
 		}
 	}
@@ -641,8 +656,20 @@ public class SpringApplication {
 	 */
 	protected void bindToSpringApplication(ConfigurableEnvironment environment) {
 		try {
-			Binder.get(environment).bind("spring.main", Bindable.ofInstance(this));
+			// 举个例子，在application.yaml中配置：
+			// spring:
+			// 	main:
+			// 		banner-mode: off
+			// 步骤1：获取SpringBoot的配置绑定器（Binder），基于已初始化的环境（包含application.yaml、系统属性等配置）
+			// 这个Binder就是依托你之前研究的ConfigurationPropertySourcesPropertySource实现的智能绑定（松散绑定、类型转换）
+			Binder binder = Binder.get(environment);
+
+			// 步骤2：核心绑定操作
+			// "spring.main"：绑定的配置前缀（只处理以spring.main开头的配置）
+			// Bindable.ofInstance(this)：绑定的目标对象是当前的SpringApplication实例（this）
+			binder.bind("spring.main", Bindable.ofInstance(this));
 		} catch (Exception ex) {
+			// 步骤3：绑定失败抛异常（启动关键步骤，不静默失败）
 			throw new IllegalStateException("Cannot bind to SpringApplication", ex);
 		}
 	}

@@ -49,7 +49,9 @@ class SpringApplicationRunListeners {
 	}
 
 	void environmentPrepared(ConfigurableEnvironment environment) {
+		// 遍历所有注册的SpringApplicationRunListener（启动生命周期监听器）
 		for (SpringApplicationRunListener listener : this.listeners) {
+			// 调用每个监听器的「环境准备完成」回调方法
 			listener.environmentPrepared(environment);
 		}
 	}

@@ -50,7 +50,15 @@ public class EventPublishingRunListener implements SpringApplicationRunListener,
 	private final SpringApplication application;
 
 	private final String[] args;
-
+	/**
+	 * 事件广播器
+	 * <p>
+	 * 1. 管理所有注册到 Spring 容器的ApplicationListener（比如你熟悉的BootstrapApplicationListener）；
+	 * 2. 接收 Spring 发布的ApplicationEvent（比如ApplicationEnvironmentPreparedEvent）；
+	 * 3. 将事件精准分发给 “监听该事件类型” 的所有监听器；
+	 * 4. 控制事件分发的方式（同步 / 异步）。
+	 * </p>
+	 */
 	private final SimpleApplicationEventMulticaster initialMulticaster;
 
 	public EventPublishingRunListener(SpringApplication application, String[] args) {
@@ -74,6 +82,7 @@ public class EventPublishingRunListener implements SpringApplicationRunListener,
 
 	@Override
 	public void environmentPrepared(ConfigurableEnvironment environment) {
+		// 核心：发布「环境准备完成事件」ApplicationEnvironmentPreparedEvent
 		this.initialMulticaster.multicastEvent(new ApplicationEnvironmentPreparedEvent(this.application, this.args, environment));
 	}
 
