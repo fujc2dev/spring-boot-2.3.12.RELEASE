@@ -2,7 +2,7 @@ pluginManagement {
     repositories {
         maven {
             allowInsecureProtocol = true
-            url 'http://nexus.g51.org:8888/repository/maven-public/'
+            url 'https://repo.huaweicloud.com/repository/maven/'
         }
         maven {
             allowInsecureProtocol = true
