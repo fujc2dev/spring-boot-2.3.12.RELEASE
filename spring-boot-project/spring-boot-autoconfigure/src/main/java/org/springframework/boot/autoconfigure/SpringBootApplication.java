@@ -22,6 +22,7 @@ import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+
 import org.springframework.beans.factory.support.BeanNameGenerator;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.SpringBootConfiguration;
@@ -48,14 +49,31 @@ import org.springframework.data.repository.Repository;
 @Documented
 @Inherited
 // SpringBootApplication ==> Configuration ==> Component
+// 表示它是一个Spring的Configuration
 @SpringBootConfiguration
 // EnableAutoConfiguration 会导入AutoConfigurationImportSelector类
+// 因为EnableAutoConfiguration有一个@Import注解 它会执行AutoConfigurationImportSelector的selectImports方法
 @EnableAutoConfiguration
 // Spring扫描Bean
 @ComponentScan(excludeFilters = {
-		// 排除TypeExcludeFilter类型的Bean，SpringBoot会帮我们排除我们自己实现的TypeExcludeFilter的Bean
+		// 我的理解是,SpringBoot帮我们开发者定义了一个TypeExcludeFilter,
+		// 配置到了ComponentScan里面。
+		// 我们开发者,以后可以不需要在SpringBoot的启动类上自己再加ComponentScan的排除,
+		// 只需要继承TypeExcludeFilter,实现一些自己的match逻辑,
+		// 在自己的TypeExcludeFilter类上加一个@Component（或其他方式）,
+		// Spring容器扫描的时候,发现SpringBoot配置了TypeExcludeFilter,
+		// 然后将与他关联的子类一起搞出来依次循环便利匹配。
 		@Filter(type = FilterType.CUSTOM, classes = TypeExcludeFilter.class),
-		// 排除标记了@Configuration 以及配置到spring.factories里面配置的配置类
+		// SpringBoot 自动
+		// 排除配置到spring.factories里面配置的配置类标记了@Configuration
+		// 检查当前扫描的类是不是 “SpringBoot 自动配置类”
+		// （即是否在META-INF/spring.factories的EnableAutoConfiguration列表里），
+		// 如果是，就返回true（排除这个类），避免被@ComponentScan重复扫描。
+		// 哦,我大概明白了,Sprinboot 已经使用@Import扫描了spring.factories.
+		// 将jar包里面的 spring.factories中配置的类都拿出来了,
+		// 这个时候ConfigurationClassPostProcessor 已经创建了这些Bean了,
+		// 如果再用@Configuration注解在再去扫描,就没必要了.
+		// 所以,当扫描Bean的时候,检测一下如果这个bean标记了@Configuration并且出现在了spring.factories就跳过.
 		@Filter(type = FilterType.CUSTOM, classes = AutoConfigurationExcludeFilter.class)
 })
 public @interface SpringBootApplication {

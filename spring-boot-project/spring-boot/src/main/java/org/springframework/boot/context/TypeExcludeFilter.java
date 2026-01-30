@@ -61,7 +61,6 @@ public class TypeExcludeFilter implements TypeFilter, BeanFactoryAware {
 	@Override
 	public boolean match(MetadataReader metadataReader, MetadataReaderFactory metadataReaderFactory)
 			throws IOException {
-		// 扫描到某一个类的时候，就会将这个类的信息传进来（metadataReader）
 		if (this.beanFactory instanceof ListableBeanFactory && getClass() == TypeExcludeFilter.class) {
 			//
 			for (TypeExcludeFilter delegate : getDelegates()) {
