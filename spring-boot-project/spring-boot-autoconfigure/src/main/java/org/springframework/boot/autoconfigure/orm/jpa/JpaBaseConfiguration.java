@@ -84,13 +84,31 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 
 	private ConfigurableListableBeanFactory beanFactory;
 
+	/**
+	 * @param dataSource            通过DataSourceAutoConfiguration 注入的默认的Hikri，开发者可以自己手动在Cpnfig注入
+	 * @param properties
+	 * @param jtaTransactionManager
+	 */
+
 	protected JpaBaseConfiguration(DataSource dataSource, JpaProperties properties,
-			ObjectProvider<JtaTransactionManager> jtaTransactionManager) {
+								   ObjectProvider<JtaTransactionManager> jtaTransactionManager) {
 		this.dataSource = dataSource;
 		this.properties = properties;
 		this.jtaTransactionManager = jtaTransactionManager.getIfAvailable();
 	}
 
+	/**
+	 * 创建JPA的实体管理器工厂
+	 * <p>
+	 * XML如下
+	 * <bean class="org.springframework.orm.jpa.JpaTransactionManager" name="transactionManager">
+	 * <property name="entityManagerFactory" ref="entityManagerFactory"></property>
+	 * </bean>
+	 * </p>
+	 *
+	 * @param transactionManagerCustomizers
+	 * @return
+	 */
 	@Bean
 	@ConditionalOnMissingBean
 	public PlatformTransactionManager transactionManager(
@@ -100,6 +118,22 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 		return transactionManager;
 	}
 
+	/**
+	 * 创建JPA的适配器
+	 *
+	 * <p>
+	 *     <property name="jpaVendorAdapter">
+	 *             <!--Hibernate实现-->
+	 *             <bean class="org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter">
+	 *                 <!--生成数据库表-->
+	 *                 <property name="generateDdl" value="true"></property>
+	 *                 <property name="showSql" value="true"></property>
+	 *             </bean>
+	 *     </property>
+	 * </p>
+	 *
+	 * @return
+	 */
 	@Bean
 	@ConditionalOnMissingBean
 	public JpaVendorAdapter jpaVendorAdapter() {
@@ -115,23 +149,56 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 		return adapter;
 	}
 
+	/**
+	 * 创建EntityManagerFactoryBuilder
+	 * <p>
+	 *     这个是在创建EntityManagerFactory是用到了，在这里创建一个EntityManagerFactoryBuilder的Bean。
+	 * </p>
+	 * @param jpaVendorAdapter
+	 * @param persistenceUnitManager
+	 * @param customizers
+	 * @return
+	 */
 	@Bean
 	@ConditionalOnMissingBean
 	public EntityManagerFactoryBuilder entityManagerFactoryBuilder(JpaVendorAdapter jpaVendorAdapter,
-			ObjectProvider<PersistenceUnitManager> persistenceUnitManager,
-			ObjectProvider<EntityManagerFactoryBuilderCustomizer> customizers) {
+																   ObjectProvider<PersistenceUnitManager> persistenceUnitManager,
+																   ObjectProvider<EntityManagerFactoryBuilderCustomizer> customizers) {
 		EntityManagerFactoryBuilder builder = new EntityManagerFactoryBuilder(jpaVendorAdapter,
 				this.properties.getProperties(), persistenceUnitManager.getIfAvailable());
 		customizers.orderedStream().forEach((customizer) -> customizer.customize(builder));
 		return builder;
 	}
 
+
+	/**
+	 * 常规的Spring应用中，我们配置JPA的几个步骤之一：EntityManagerFactory
+	 *
+	 * <bean name="entityManagerFactory" class="org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean">
+	 *      <property name="jpaVendorAdapter">
+	 *      	<!--Hibernate实现-->
+	 *      	<bean class="org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter">
+	 *      	<!--生成数据库表-->
+	 *      	<property name="generateDdl" value="true"></property>
+	 *      	<property name="showSql" value="true"></property>
+	 *      	</bean>
+	 *      </property>
+	 *      <!--设置实体类的包-->
+	 *      <property name="packagesToScan" value="com.tuling.pojo"></property>
+	 *      <property name="dataSource" ref="dataSource" ></property>
+	 * </bean>
+	 *
+	 * @param factoryBuilder
+	 * @return
+	 */
 	@Bean
 	@Primary
-	@ConditionalOnMissingBean({ LocalContainerEntityManagerFactoryBean.class, EntityManagerFactory.class })
+	@ConditionalOnMissingBean({LocalContainerEntityManagerFactoryBean.class, EntityManagerFactory.class})
 	public LocalContainerEntityManagerFactoryBean entityManagerFactory(EntityManagerFactoryBuilder factoryBuilder) {
+		// 配置persistence-unit节点 <persistence-unit name="hibernateJPA" transaction-type="RESOURCE_LOCAL"></.....
 		Map<String, Object> vendorProperties = getVendorProperties();
 		customizeVendorProperties(vendorProperties);
+		// 此处调用EntityManagerFactoryBuilder的build方法，构建出EntityManagerFactory实例
 		return factoryBuilder.dataSource(this.dataSource).packages(getPackagesToScan()).properties(vendorProperties)
 				.mappingResources(getMappingResources()).jta(isJta()).build();
 	}
@@ -143,6 +210,7 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 	/**
 	 * Customize vendor properties before they are used. Allows for post processing (for
 	 * example to configure JTA specific settings).
+	 *
 	 * @param vendorProperties the vendor properties to customize
 	 */
 	protected void customizeVendorProperties(Map<String, Object> vendorProperties) {
@@ -163,6 +231,7 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 
 	/**
 	 * Return the JTA transaction manager.
+	 *
 	 * @return the transaction manager or {@code null}
 	 */
 	protected JtaTransactionManager getJtaTransactionManager() {
@@ -171,6 +240,7 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 
 	/**
 	 * Returns if a JTA {@link PlatformTransactionManager} is being used.
+	 *
 	 * @return if a JTA transaction manager is being used
 	 */
 	protected final boolean isJta() {
@@ -179,6 +249,7 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 
 	/**
 	 * Return the {@link JpaProperties}.
+	 *
 	 * @return the properties
 	 */
 	protected final JpaProperties getProperties() {
@@ -187,6 +258,7 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 
 	/**
 	 * Return the {@link DataSource}.
+	 *
 	 * @return the data source
 	 */
 	protected final DataSource getDataSource() {
@@ -201,7 +273,7 @@ public abstract class JpaBaseConfiguration implements BeanFactoryAware {
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnWebApplication(type = Type.SERVLET)
 	@ConditionalOnClass(WebMvcConfigurer.class)
-	@ConditionalOnMissingBean({ OpenEntityManagerInViewInterceptor.class, OpenEntityManagerInViewFilter.class })
+	@ConditionalOnMissingBean({OpenEntityManagerInViewInterceptor.class, OpenEntityManagerInViewFilter.class})
 	@ConditionalOnMissingFilterBean(OpenEntityManagerInViewFilter.class)
 	@ConditionalOnProperty(prefix = "spring.jpa", name = "open-in-view", havingValue = "true", matchIfMissing = true)
 	protected static class JpaWebConfiguration {
