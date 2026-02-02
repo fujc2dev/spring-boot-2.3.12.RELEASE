@@ -29,6 +29,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.BeansException;
@@ -118,16 +119,26 @@ public class AutoConfigurationImportSelector implements DeferredImportSelector, 
 	 * @return the auto-configurations that should be imported
 	 */
 	protected AutoConfigurationEntry getAutoConfigurationEntry(AnnotationMetadata annotationMetadata) {
+		// 拿到的是我们定义的启动程序，如DemoApplication的元数据信息
 		if (!isEnabled(annotationMetadata)) {
 			return EMPTY_ENTRY;
 		}
+		// 拿到EnableAutoConfiguration定义的属性，那么拿到的就是exclude、excludeName
+		// 这里的目的就是下一步去通过配置的过滤信息获取spring.factories中配置的配置类
 		AnnotationAttributes attributes = getAttributes(annotationMetadata);
+		// 这里拿到的是org.springframework.boot.autoconfigure.EnableAutoConfiguration为Key的spring.factories的配置类字符串
 		List<String> configurations = getCandidateConfigurations(annotationMetadata, attributes);
+		// 去重，这里最骚的是用链表去重
 		configurations = removeDuplicates(configurations);
+		// 这个是根据排除的标记，将需要排除的配置拿出来
 		Set<String> exclusions = getExclusions(annotationMetadata, attributes);
+		// 感觉没啥用呢？
 		checkExcludedClasses(configurations, exclusions);
+		// 移除排除的配置类
 		configurations.removeAll(exclusions);
+		// 这里就是我们在配置类上面设置的一些Condition，满足条件的才会被SpringBoot加载
 		configurations = getConfigurationClassFilter().filter(configurations);
+		// 发事件，我们如果实现了自己的AutoConfigurationImportListener，SpringBoot会给我们发消息
 		fireAutoConfigurationImportEvents(configurations, exclusions);
 		return new AutoConfigurationEntry(configurations, exclusions);
 	}
@@ -174,9 +185,17 @@ public class AutoConfigurationImportSelector implements DeferredImportSelector, 
 	 * @param attributes the {@link #getAttributes(AnnotationMetadata) annotation attributes}
 	 * @return a list of candidate configurations
 	 */
-	protected List<String> getCandidateConfigurations(AnnotationMetadata metadata, AnnotationAttributes attributes) {
-		List<String> configurations = SpringFactoriesLoader.loadFactoryNames(getSpringFactoriesLoaderFactoryClass(),
-				getBeanClassLoader());
+	protected List<String> getCandidateConfigurations(
+			AnnotationMetadata metadata,
+			AnnotationAttributes attributes
+	) {
+		// org.springframework.boot.autoconfigure.EnableAutoConfiguration 这个就是Key。
+		// 可以看一些官方定义的spring.factories文件
+		// Application初始化的时候，将spring.factories的文件加载到缓存了。存储到一个Map里面的
+		// 这里仅仅是去缓存中将EnableAutoConfiguration的配置文件全部拿出来
+		List<String> configurations =
+				SpringFactoriesLoader.loadFactoryNames(getSpringFactoriesLoaderFactoryClass(), getBeanClassLoader());
+
 		Assert.notEmpty(configurations, "No auto configuration classes found in META-INF/spring.factories. If you "
 				+ "are using a custom packaging, make sure that file is correct.");
 		return configurations;
@@ -193,6 +212,7 @@ public class AutoConfigurationImportSelector implements DeferredImportSelector, 
 
 	private void checkExcludedClasses(List<String> configurations, Set<String> exclusions) {
 		List<String> invalidExcludes = new ArrayList<>(exclusions.size());
+		//
 		for (String exclusion : exclusions) {
 			if (ClassUtils.isPresent(exclusion, getClass().getClassLoader()) && !configurations.contains(exclusion)) {
 				invalidExcludes.add(exclusion);
@@ -463,7 +483,7 @@ public class AutoConfigurationImportSelector implements DeferredImportSelector, 
 		}
 
 		private List<String> sortAutoConfigurations(Set<String> configurations,
-				AutoConfigurationMetadata autoConfigurationMetadata) {
+													AutoConfigurationMetadata autoConfigurationMetadata) {
 			return new AutoConfigurationSorter(getMetadataReaderFactory(), autoConfigurationMetadata)
 					.getInPriorityOrder(configurations);
 		}
